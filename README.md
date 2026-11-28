@@ -17,7 +17,13 @@
 5. [Soal 3 — Pulau-pulau yang Terpisah (Routing Statis)](#5-soal-3--pulau-pulau-yang-terpisah-routing-statis)
 6. [Soal 4 — Haus Kabar dari Dunia Luar (NAT dan DNS)](#6-soal-4--haus-kabar-dari-dunia-luar-nat-dan-dns)
 7. [Soal 5 — Pintu Depan Dikunci Rapat (Firewall)](#7-soal-5--pintu-depan-dikunci-rapat-firewall)
-8. [Kesimpulan](#9-kesimpulan)
+8. [Soal 6 — Alamat Para Pilot (IP Statis Permanen)](#8-soal-6--alamat-para-pilot-ip-statis-permanen)
+9. [Soal 7 — Membangunkan MAGI](#9-soal-7--membangunkan-magi)
+10. [Soal 8 — Mengenali Kondisi Normal](#10-soal-8--mengenali-kondisi-normal)
+11. [Soal 9 — Jalur Belakang Diutak-atik (Sabotase Routing)](#11-soal-9--jalur-belakang-diutak-atik-sabotase-routing)
+12. [Soal 10 — Para Pilot Terkunci di Dalam (Sabotase NAT)](#12-soal-10--para-pilot-terkunci-di-dalam-sabotase-nat)
+13. [Kendala dan Solusi](#13-kendala-dan-solusi)
+14. [Kesimpulan](#14-kesimpulan)
 
 ## File dalam Repositori
 
@@ -1019,7 +1025,535 @@ rtt min/avg/max/mdev = 22.318/22.469/22.725/0.181 ms
 
 ---
 
-## 8. Kesimpulan
+---
+
+## 8. Soal 6 — Alamat Para Pilot (IP Statis Permanen)
+
+### 8.1 Langkah
+
+1. Tentukan IP setiap node non-router sesuai glosarium: gateway = IP usable pertama subnet, node pada switch mendapat IP usable berikutnya sesuai urutan nama node.
+2. Isi **Edit network configuration** pada setiap node dengan `address`, `netmask`, dan `gateway`. Cara ini menyimpan konfigurasi di node sehingga **bertahan setelah restart**, berbeda dengan `ip addr add` di console yang hilang saat node mati.
+3. Baris `gateway` membuat *default route* terbentuk. Tanpa baris itu node hanya mengenal subnetnya sendiri dan tidak tahu ke mana harus mengirim paket ke subnet lain (kasus Unit-01 pada soal).
+4. Stop lalu Start node, kemudian verifikasi.
+
+### 8.2 Tabel alamat node non-router
+
+| Node | IP/prefix | Gateway |
+|---|---|---|
+| Quarters | 10.96.0.2/23 | 10.96.0.1 |
+| Comm-Net | 10.96.2.2/24 | 10.96.2.1 |
+| Hangar-Crew | 10.96.3.2/25 | 10.96.3.1 |
+| Sachiel | 10.96.3.130/26 | 10.96.3.129 |
+| Pen-Pen | 10.96.3.194/27 | 10.96.3.193 |
+| Medic-Bay | 10.96.3.195/27 | 10.96.3.193 |
+| Relay-Node | 10.96.3.226/27 | 10.96.3.225 |
+| Garden-Staff | 10.96.4.2/27 | 10.96.4.1 |
+| Dock-Crew | 10.96.4.34/28 | 10.96.4.33 |
+| Entry-Plug | 10.96.4.50/29 | 10.96.4.49 |
+| Dummy-Plug | 10.96.4.51/29 | 10.96.4.49 |
+| Magi-Casper | 10.96.4.58/29 | 10.96.4.57 |
+| Magi-Balthasar | 10.96.4.59/29 | 10.96.4.57 |
+| Magi-Melchior | 10.96.4.60/29 | 10.96.4.57 |
+| Unit-01 | 10.96.4.66/29 | 10.96.4.65 |
+| Unit-02 | 10.96.4.67/29 | 10.96.4.65 |
+| Unit-00 | 10.96.4.68/29 | 10.96.4.65 |
+| Lilith | 10.96.4.74/29 | 10.96.4.73 |
+| Adam | 10.96.4.75/29 | 10.96.4.73 |
+| Zeruel | 10.96.4.82/29 | 10.96.4.81 |
+| Armisael | 10.96.4.83/29 | 10.96.4.81 |
+| Radar-Array | 10.96.4.90/29 | 10.96.4.89 |
+| Archive-Vault | 10.96.4.98/30 | 10.96.4.97 |
+| Spy | 10.96.4.102/30 | 10.96.4.101 |
+| Tokyo3-Core | 10.96.4.106/30 | 10.96.4.105 |
+
+### 8.3 Skrip (contoh Unit-01)
+
+```text
+auto lo
+iface lo inet loopback
+
+auto eth0
+iface eth0 inet static
+    address 10.96.4.66
+    netmask 255.255.255.248
+    gateway 10.96.4.65
+```
+
+Konfigurasi seluruh node: [`network-config-geofront.md`](network-config-geofront.md).
+
+### 8.4 Bukti pada Unit-01
+
+```sh
+ip -br a
+ip route                 # harus ada: default via 10.96.4.65
+ping -c3 10.96.4.65
+```
+
+![Gambar 6.1. Network configuration Unit-01 (Edit network configuration)](img/soal6-config-unit01.png)
+
+*Gambar 6.1. Network configuration Unit-01 (Edit network configuration)*
+
+<img width="731" height="361" alt="Screenshot 2026-11-28 073400" src="https://github.com/user-attachments/assets/4b404926-e23a-49a8-af61-1015fd0a9bf4" />
+
+*Gambar 6.2. `ip -br a` dan `ip route` pada Unit-01*
+
+<img width="731" height="361" alt="Screenshot 2026-11-28 073400" src="https://github.com/user-attachments/assets/3f8ea952-fefd-4ba3-8810-483cdbf2a941" />
+
+*Gambar 6.3. Ping Unit-01 ke gateway (10.96.4.65)*
+
+**Uji ketahanan:** Unit-01 di-Stop lalu di-Start, kemudian tiga perintah di atas diulang.
+
+![Gambar 6.4. Unit-01 setelah Stop/Start: `ip -br a`, `ip route`, ping gateway](img/soal6-unit01-setelah-restart.png)
+
+*Gambar 6.4. Unit-01 setelah Stop/Start: `ip -br a`, `ip route`, ping gateway*
+
+### 8.5 Analisis
+
+`ip route` menampilkan `default via 10.96.4.65`, yaitu gateway Unit-01 (Misato pada Switch-Cage), dan ping ke gateway berhasil. Karena konfigurasi disimpan di network configuration, IP dan gateway tetap sama setelah node dinyalakan ulang.
+
+---
+
+## 9. Soal 7 — Membangunkan MAGI
+
+### 9.1 Rancangan
+
+| Node | IP | Port listener |
+|---|---|---|
+| Magi-Casper | 10.96.4.58 | 5000 |
+| Magi-Balthasar | 10.96.4.59 | 5000 dan 5001 |
+| Magi-Melchior | 10.96.4.60 | 5000 |
+
+Pada tiap node dibuat skrip `/root/<nama>.sh` (`casper.sh`, `balthasar.sh`, `melchior.sh`) yang memasang `iptables` dan `netcat-traditional`, lalu menyalakan listener `nc`. Hanya baris `PORTS` yang berbeda antar node.
+
+### 9.2 Skrip
+
+```sh
+#!/bin/sh
+PORTS="5000"          # Balthasar: "5000 5001"
+
+export DEBIAN_FRONTEND=noninteractive
+echo "nameserver 8.8.8.8" > /etc/resolv.conf
+apt-get update
+apt-get install -y iptables netcat-traditional
+update-alternatives --set nc /bin/nc.traditional 2>/dev/null
+
+# Listener: netcat-traditional tidak punya -k, jadi diulang dalam loop
+for p in $PORTS; do
+  nohup sh -c "while true; do nc -l -p $p >> /root/nc-$p.log 2>&1 || sleep 1; done" >/dev/null 2>&1 &
+done
+```
+
+Penjelasan:
+- `netcat-traditional` hanya melayani **satu koneksi per perintah `nc -l`**, sehingga dibungkus `while true` agar listener hidup kembali setelah tiap koneksi.
+- Pesan yang diterima ditulis ke `/root/nc-<port>.log` sebagai bukti.
+- `|| sleep 1` mencegah loop berputar cepat jika `nc` gagal (misalnya port sudah dipakai).
+- `nohup ... &` menjalankan listener di latar belakang sehingga console tetap bebas.
+- `iptables` hanya dipasang; aturan keamanan baru dibahas pada soal berikutnya, jadi MAGI belum difirewall.
+
+<img width="822" height="880" alt="Screenshot 2026-11-28 073542" src="https://github.com/user-attachments/assets/02a108c5-70c7-4c41-a559-538e089ec609" />
+
+*Gambar 7.1. Pemasangan iptables dan netcat-traditional di Magi-Casper*
+
+<img width="826" height="961" alt="Screenshot 2026-11-28 073717" src="https://github.com/user-attachments/assets/ba1b7ddb-32fe-4cd6-9d89-f6517ce85192" />
+
+*Gambar 7.2. Pemasangan paket dan listener di Magi-Balthasar*
+
+<img width="827" height="526" alt="Screenshot 2026-11-28 073830" src="https://github.com/user-attachments/assets/82903fea-4a1e-44e3-baa0-7e5831f314fc" />
+
+*Gambar 7.3. Pemasangan paket dan listener di Magi-Melchior*
+
+![Gambar 7.4. Listener aktif di ketiga node (`ss -ltn`)](img/soal7-listener-aktif.png)
+
+*Gambar 7.4. Listener aktif di ketiga node (`ss -ltn`)*
+
+### 9.3 Bukti — pesan dari Lilith
+
+```sh
+echo "Halo Casper dari Lilith"           | nc -w 2 10.96.4.58 5000
+echo "Halo Balthasar port 5000 (Lilith)" | nc -w 2 10.96.4.59 5000
+echo "Halo Balthasar port 5001 (Lilith)" | nc -w 2 10.96.4.59 5001
+echo "Halo Melchior dari Lilith"         | nc -w 2 10.96.4.60 5000
+```
+
+<img width="722" height="58" alt="Screenshot 2026-11-28 073618" src="https://github.com/user-attachments/assets/aff0b9eb-9113-4a1c-ad2c-0680a23ddb44" />
+<img width="438" height="40" alt="Screenshot 2026-11-28 073636" src="https://github.com/user-attachments/assets/ced58778-3b79-4419-9990-4334dbda9953" />
+<img width="805" height="122" alt="Screenshot 2026-11-28 073740" src="https://github.com/user-attachments/assets/d499c188-11a4-4171-98de-872c136a2567" />
+<img width="450" height="42" alt="Screenshot 2026-11-28 073808" src="https://github.com/user-attachments/assets/f0b14f9d-ea06-4e5c-b6e1-e400f407d599" />
+<img width="802" height="117" alt="Screenshot 2026-11-28 073848" src="https://github.com/user-attachments/assets/d00fa2c9-514a-43ee-971f-74687a42ad1a" />
+<img width="433" height="35" alt="Screenshot 2026-11-28 073857" src="https://github.com/user-attachments/assets/88e5685c-e5f3-465c-b9fb-cdc2713d5b98" />
+
+*Gambar 7.5. Pesan dari Lilith ke Casper, Balthasar (5000 dan 5001), dan Melchior*
+
+### 9.4 Bukti — pesan yang diterima tiap node
+
+```sh
+cat /root/nc-5000.log      # Casper, Balthasar, Melchior
+cat /root/nc-5001.log      # Balthasar
+```
+
+<img width="438" height="40" alt="Screenshot 2026-11-28 073636" src="https://github.com/user-attachments/assets/ffa69cf0-ace5-43fe-bb2c-07ccc8328824" />
+
+*Gambar 7.6. Pesan yang diterima Magi-Casper (`/root/nc-5000.log`)*
+
+<img width="450" height="42" alt="Screenshot 2026-11-28 073808" src="https://github.com/user-attachments/assets/f1927a09-80f0-4af4-818d-045f9b2e10f4" />
+
+*Gambar 7.7. Pesan yang diterima Magi-Balthasar (port 5000 dan 5001)*
+
+<img width="433" height="35" alt="Screenshot 2026-11-28 073857" src="https://github.com/user-attachments/assets/21e00882-4436-47c9-b3cb-2f1f2116e44e" />
+
+*Gambar 7.8. Pesan yang diterima Magi-Melchior (`/root/nc-5000.log`)*
+
+**Hasil:** keempat pesan dari Lilith tercatat pada log node tujuan masing-masing (isi sesuai hasil Anda).
+
+---
+
+## 10. Soal 8 — Mengenali Kondisi Normal
+
+Sebelum dilindungi, Pen-Pen dan Tokyo3-Core diminta melayani lebih dulu supaya kondisi normalnya diketahui.
+
+| Node | IP | Port | Jawaban |
+|---|---|---|---|
+| Pen-Pen | 10.96.3.194 | 80 | `Welcome to <hostname>` |
+| Tokyo3-Core | 10.96.4.106 | 80 | `Welcome to <hostname>` |
+| Tokyo3-Core | 10.96.4.106 | 8080 | `syifa imutz` |
+
+### 10.1 Skrip
+
+`/root/penpen.sh` (Pen-Pen):
+
+```sh
+#!/bin/sh
+nohup sh -c 'while true; do echo "Welcome to $(hostname)" | nc -l -p 80 || sleep 1; done' >/dev/null 2>&1 &
+```
+
+`/root/tokyo3core.sh` (Tokyo3-Core):
+
+```sh
+#!/bin/sh
+nohup sh -c 'while true; do echo "Welcome to $(hostname)" | nc -l -p 80   || sleep 1; done' >/dev/null 2>&1 &
+nohup sh -c 'while true; do echo "syifa imutz"             | nc -l -p 8080 || sleep 1; done' >/dev/null 2>&1 &
+```
+
+`$(hostname)` dievaluasi pada tiap koneksi, sehingga jawabannya selalu nama node yang melayani.
+
+<img width="805" height="120" alt="Screenshot 2026-11-28 074421" src="https://github.com/user-attachments/assets/1d36dbc6-278a-4afb-8327-f86c71946431" />
+
+*Gambar 8.1. Skrip dan listener di Pen-Pen*
+
+<img width="802" height="160" alt="Screenshot 2026-11-28 074432" src="https://github.com/user-attachments/assets/41ff0ff4-a394-4654-ac61-852bc716daab" />
+
+*Gambar 8.2. Skrip dan listener di Tokyo3-Core*
+
+### 10.2 Bukti — nc dari Lilith ke port yang dilayani
+
+```sh
+nc -w 3 10.96.3.194 80   < /dev/null ; echo "exit=$?"
+nc -w 3 10.96.4.106 80   < /dev/null ; echo "exit=$?"
+nc -w 3 10.96.4.106 8080 < /dev/null ; echo "exit=$?"
+```
+
+<img width="798" height="217" alt="Screenshot 2026-11-28 074453" src="https://github.com/user-attachments/assets/604eefc6-71df-4538-a4d7-efdc4d8ebf0d" />
+
+*Gambar 8.3. nc dari Lilith ke Pen-Pen port 80*
+
+<img width="798" height="217" alt="Screenshot 2026-11-28 074453" src="https://github.com/user-attachments/assets/915ec872-db6e-4d7e-94a0-71b36c11f643" />
+
+*Gambar 8.4. nc dari Lilith ke Tokyo3-Core port 80*
+
+<img width="798" height="217" alt="Screenshot 2026-11-28 074453" src="https://github.com/user-attachments/assets/71887ce6-2b2b-4de5-bd89-a94baa9f9428" />
+
+*Gambar 8.5. nc dari Lilith ke Tokyo3-Core port 8080*
+
+### 10.3 Bukti — port yang tidak dilayani langsung gagal
+
+```sh
+time nc -w 3 10.96.3.194 22 < /dev/null ; echo "exit=$?"
+time nc -w 3 10.96.4.106 22 < /dev/null ; echo "exit=$?"
+```
+
+<img width="722" height="237" alt="Screenshot 2026-11-28 074506" src="https://github.com/user-attachments/assets/4ec6654e-345c-416b-99d8-b3182017275b" />
+
+*Gambar 8.6. Port 22 pada Pen-Pen langsung ditolak (waktu dan exit code)*
+
+<img width="722" height="237" alt="Screenshot 2026-11-28 074506" src="https://github.com/user-attachments/assets/d7e64895-7ad3-4c62-88b3-c19532743e55" />
+
+*Gambar 8.7. Port 22 pada Tokyo3-Core langsung ditolak (waktu dan exit code)*
+
+### 10.4 Analisis
+
+Port 22 tidak dilayani, sehingga kernel tujuan membalas koneksi dengan **RST** dan `nc` gagal seketika (`exit=1`, waktu mendekati 0 detik). Itu berbeda dengan koneksi yang **menggantung** hingga *timeout* (sekitar 3 detik pada `-w 3`), yang menandakan paket dibuang diam-diam oleh firewall. Kondisi ini menjadi pembanding: setelah perlindungan dipasang pada soal berikutnya, port yang diblokir akan berperilaku berbeda dari port yang sekadar tertutup.
+
+---
+
+## Babak 2: Sabotase dan Hantu MAGI
+
+Pada soal sabotase (9 dan 10), skrip rusak dari asisten dijalankan **tanpa dibaca isinya**. Penyebab ditemukan dengan metode yang sama pada kedua soal:
+
+1. Simpan **baseline** kondisi normal sebelum skrip dijalankan (`ip route`, `ip rule`, `ip neigh`, `iptables-save`, `sysctl`).
+2. Jalankan skrip dan konfirmasi gejala.
+3. Bandingkan kondisi sekarang dengan baseline memakai `diff`: baris `<` adalah kondisi normal yang hilang, baris `>` adalah tambahan yang merusak.
+4. Periksa hal yang tidak tercakup `diff` (misalnya `sysctl`, tabel routing selain `main`).
+5. Perbaiki hanya penyebab yang ditemukan, lalu verifikasi dengan `diff` dan ping.
+
+---
+
+## 11. Soal 9 — Jalur Belakang Diutak-atik (Sabotase Routing)
+
+### 11.1 Persiapan: simpan baseline di Shigeru
+
+```sh
+mkdir -p /root/baseline
+ip -br a      > /root/baseline/ip.txt
+ip route      > /root/baseline/route.txt
+ip rule       > /root/baseline/rule.txt
+ip neigh      > /root/baseline/neigh.txt
+iptables-save > /root/baseline/iptables.txt
+sysctl net.ipv4.ip_forward net.ipv4.conf.all.rp_filter > /root/baseline/sysctl.txt
+```
+
+![Gambar 9.1. Baseline Shigeru dan ping Lilith ke Armisael sebelum skrip](img/soal9-baseline-sebelum.png)
+
+*Gambar 9.1. Baseline Shigeru dan ping Lilith ke Armisael sebelum skrip*
+
+### 11.2 Menjalankan skrip dan gejala
+
+```sh
+sh /root/break_routing.sh      # di Shigeru
+ping -c3 10.96.4.83            # di Lilith: gagal
+ping -c3 10.96.4.81            # di Armisael: berhasil (gateway)
+```
+
+<img width="425" height="41" alt="Screenshot 2026-11-28 075329" src="https://github.com/user-attachments/assets/f63717bd-565e-4dcc-aec7-dc145800e526" />
+
+*Gambar 9.2. Menjalankan break_routing.sh di Shigeru*
+
+<img width="651" height="108" alt="Screenshot 2026-11-28 075425" src="https://github.com/user-attachments/assets/21ff25f2-1dd7-41a2-b507-58ea87a56208" />
+<img width="627" height="181" alt="Screenshot 2026-11-28 075434" src="https://github.com/user-attachments/assets/e0bb8804-3eda-4a32-890d-9e6155806728" />
+
+
+*Gambar 9.3. Gejala: Lilith gagal ping Armisael, Armisael berhasil ping gateway*
+
+### 11.3 Diagnosis
+
+```sh
+ip route      | diff /root/baseline/route.txt -
+ip rule       | diff /root/baseline/rule.txt -
+iptables-save | diff /root/baseline/iptables.txt -
+ip neigh      | diff /root/baseline/neigh.txt -
+ip -br a      | diff /root/baseline/ip.txt -
+sysctl net.ipv4.ip_forward
+ip route show table 100
+```
+
+<img width="803" height="158" alt="Screenshot 2026-11-28 075213" src="https://github.com/user-attachments/assets/207fe3cd-d842-47fb-be64-84412b7967f0" />
+
+*Gambar 9.4. Hasil diff terhadap baseline (route, rule, iptables, neigh, ip)*
+
+<img width="596" height="417" alt="Screenshot 2026-11-28 075922" src="https://github.com/user-attachments/assets/5b7c95fc-ba75-4b2e-8afe-18bbb5e46c4d" />
+
+*Gambar 9.5. Pemeriksaan `ip_forward` dan tabel 100*
+
+**Temuan:**
+
+| # | Pemeriksaan | Normal (baseline) | Setelah skrip |
+|---|---|---|---|
+| 1 | Default route | `default via 10.96.4.145 dev eth0` (ke Gendo) | `default via 10.96.4.150 dev eth1` (ke Makoto, arah bawah) |
+| 2 | Rute blackhole | tidak ada | `blackhole 10.96.4.72/29` (subnet Switch-Dogma, tempat Lilith) |
+| 3 | Policy routing | hanya aturan bawaan | `90: from all iif eth2 lookup 100` |
+| 4 | Isi tabel 100 | kosong | _(isi sesuai hasil `ip route show table 100`)_ |
+| 5 | `net.ipv4.ip_forward` | `1` | _(isi sesuai hasil `sysctl`)_ |
+
+Baris `STALE` pada `ip neigh` hanya entri ARP biasa yang belum ada saat baseline diambil, bukan penyebab.
+
+### 11.4 Perbaikan
+
+```sh
+# 1. default route kembali ke Gendo
+ip route replace default via 10.96.4.145 dev eth0
+
+# 2. hapus blackhole subnet Lilith
+ip route del blackhole 10.96.4.72/29
+
+# 3. hapus policy routing dan isi tabel 100
+ip rule del priority 90
+ip route flush table 100
+
+# 4. aktifkan kembali forwarding (jika bernilai 0)
+sysctl -w net.ipv4.ip_forward=1
+```
+
+<img width="576" height="261" alt="Screenshot 2026-11-28 080245" src="https://github.com/user-attachments/assets/80c31dc0-1f7b-4544-be06-a92f60b3752c" />
+
+*Gambar 9.6. Perintah perbaikan di Shigeru*
+
+### 11.5 Verifikasi
+
+```sh
+ip route      | diff /root/baseline/route.txt -    # kosong
+ip rule       | diff /root/baseline/rule.txt -     # kosong
+iptables-save | diff /root/baseline/iptables.txt - # kosong
+ping -c3 10.96.4.83                                # di Lilith
+ping -c3 10.96.4.74                                # di Armisael
+```
+
+![Gambar 9.7. Diff terhadap baseline kosong setelah perbaikan](img/soal9-diff-setelah.png)
+
+*Gambar 9.7. Diff terhadap baseline kosong setelah perbaikan*
+
+<img width="637" height="182" alt="Screenshot 2026-11-28 080258" src="https://github.com/user-attachments/assets/283ab475-07ae-4f31-a659-538d88aadfb2" />
+
+*Gambar 9.8. Lilith ping Armisael berhasil setelah perbaikan*
+
+### 11.6 Penjelasan gejala
+
+**Armisael masih bisa ping gateway-nya.** Gateway `10.96.4.81` adalah alamat milik Shigeru sendiri di segmen yang sama. Paket itu dijawab langsung oleh Shigeru tanpa diteruskan ke router lain, sehingga aturan routing dan forwarding yang rusak tidak terpakai.
+
+**Lilith tidak mendapat jawaban dari Armisael.** Paket dari Lilith dapat sampai ke Armisael, tetapi balasannya tidak kembali karena beberapa penyebab yang masing-masing sudah cukup menggagalkan koneksi:
+
+1. **Policy routing `iif eth2 lookup 100` (prioritas 90).** Paket yang masuk dari `eth2` (LAN Monolith, tempat Armisael) dicari dulu di tabel 100 karena prioritasnya lebih kecil daripada tabel `main`. Tabel itu hanya berisi rute *unreachable*, sehingga paket Armisael yang akan diteruskan ditolak. Paket yang ditujukan ke Shigeru sendiri tidak terkena karena memakai tabel `local`.
+2. **Blackhole `10.96.4.72/29`.** Subnet Lilith dibuang diam-diam. Karena lebih spesifik daripada default route, rute ini tetap merusak walau default sudah diperbaiki.
+3. **Default route menunjuk ke Makoto.** Makoto hanya punya default balik ke Shigeru, sehingga paket ke tujuan lain bisa berputar antar kedua router (*routing loop*) sampai TTL habis.
+4. **`ip_forward = 0`** (bila hasil `sysctl` menunjukkan demikian): Shigeru berhenti meneruskan paket antar-interface.
+
+---
+
+## 12. Soal 10 — Para Pilot Terkunci di Dalam (Sabotase NAT)
+
+### 12.1 Analisis gejala
+
+- Cage → Lilith normal: routing internal dan aturan antar-LAN baik.
+- Spy (Intel) → 8.8.8.8 normal: NAT umum di Gendo (`-s 10.96.0.0/16 -o eth0`) masih berfungsi.
+- Unit-01/02/00 (Cage) → 8.8.8.8 gagal.
+
+Maka penyebabnya spesifik untuk traffic dari subnet Cage (`10.96.4.64/29`, lewat Misato) menuju internet. Skrip dijalankan di dua node, Misato dan Gendo, sehingga penyebab dicari pada keduanya.
+
+### 12.2 Persiapan: baseline di Misato dan Gendo
+
+```sh
+mkdir -p /root/baseline
+ip route       > /root/baseline/route.txt
+ip rule        > /root/baseline/rule.txt
+iptables-save  > /root/baseline/iptables.txt
+sysctl net.ipv4.ip_forward > /root/baseline/sysctl.txt
+```
+
+![Gambar 10.1. Baseline Gendo/Misato dan ping Unit-01 ke 8.8.8.8 sebelum skrip](img/soal10-baseline-sebelum.png)
+
+*Gambar 10.1. Baseline Gendo/Misato dan ping Unit-01 ke 8.8.8.8 sebelum skrip*
+
+### 12.3 Menjalankan skrip dan gejala
+
+<img width="370" height="40" alt="Screenshot 2026-11-28 080903" src="https://github.com/user-attachments/assets/4cc33834-93fc-43c1-93bf-113d29e9dae4" />
+<img width="373" height="42" alt="Screenshot 2026-11-28 080923" src="https://github.com/user-attachments/assets/37a42489-d783-4379-a449-05966a74dc66" />
+
+```sh
+sh /root/break_nat.sh          # di Misato, lalu di Gendo
+ping -c3 8.8.8.8               # di Unit-01: gagal
+ping -c3 10.96.4.74            # di Unit-01 ke Lilith: berhasil
+ping -c3 8.8.8.8               # di Spy: berhasil
+```
+
+<img width="643" height="107" alt="Screenshot 2026-11-28 081024" src="https://github.com/user-attachments/assets/e63e00e4-36ee-4302-b36a-def562358f6c" />
+<img width="628" height="178" alt="Screenshot 2026-11-28 081040" src="https://github.com/user-attachments/assets/bbd1c16f-2f61-432d-9ded-28c81e1c46b5" />
+<img width="638" height="181" alt="Screenshot 2026-11-28 081104" src="https://github.com/user-attachments/assets/34684bdb-27d0-427f-b0aa-8d423fc650ea" />
+
+*Gambar 10.2. Gejala: Unit-01 gagal ping 8.8.8.8, ke Lilith normal, Spy normal*
+
+### 12.4 Diagnosis
+
+```sh
+iptables -S
+iptables -t nat -S
+ip route
+ip rule
+sysctl net.ipv4.ip_forward
+iptables-save | diff /root/baseline/iptables.txt -
+ip route      | diff /root/baseline/route.txt -
+ip rule       | diff /root/baseline/rule.txt -
+```
+
+<img width="800" height="700" alt="Screenshot 2026-11-28 081251" src="https://github.com/user-attachments/assets/d9d19227-d459-41a8-8a77-10cb6ee2281c" />
+
+*Gambar 10.3. Misato: aturan NAT dan diff terhadap baseline*
+
+<img width="700" height="982" alt="Screenshot 2026-11-28 081330" src="https://github.com/user-attachments/assets/1017d442-364d-4a22-88f3-0147191d610a" />
+<img width="792" height="346" alt="Screenshot 2026-11-28 081347" src="https://github.com/user-attachments/assets/7325065a-a328-49cb-b369-b1d08a21bb82" />
+
+*Gambar 10.4. Gendo: aturan NAT, rute, dan diff terhadap baseline*
+
+**Temuan:**
+
+| Node | Aturan tambahan | Akibat |
+|---|---|---|
+| **Misato** | `-t nat -A POSTROUTING -s 10.96.4.64/29 ! -d 10.96.0.0/16 -o eth0 -j SNAT --to-source 172.31.99.1` | Paket dari Cage ke tujuan di luar `10.96.0.0/16` disamarkan menjadi `172.31.99.1`, alamat yang bukan milik siapa pun di jaringan ini |
+| **Gendo** | `-t nat -A POSTROUTING -s 10.96.4.64/29 -o eth0 -j RETURN` (tepat di atas `MASQUERADE`) | Paket dari Cage keluar ke NAT1 **tanpa diterjemahkan** |
+
+`ip route`, `ip rule`, dan `net.ipv4.ip_forward` (bernilai `1`) tidak berubah pada kedua node. Selisih pada baris `Generated by`, `Completed on`, dan counter `[9:928]` vs `[12:1424]` hanya penanda waktu dan counter.
+
+### 12.5 Perbaikan
+
+Hanya aturan yang salah yang dihapus (tanpa `iptables -F`, agar aturan lain termasuk firewall soal 5 tetap utuh):
+
+```sh
+# di Misato
+iptables -t nat -D POSTROUTING -s 10.96.4.64/29 ! -d 10.96.0.0/16 -o eth0 -j SNAT --to-source 172.31.99.1
+
+# di Gendo
+iptables -t nat -D POSTROUTING -s 10.96.4.64/29 -o eth0 -j RETURN
+```
+
+Ping dari Unit-01 diuji setelah tiap perbaikan untuk menunjukkan bahwa kedua aturan sama-sama cukup menggagalkan koneksi.
+
+<img width="806" height="36" alt="Screenshot 2026-11-28 082221" src="https://github.com/user-attachments/assets/71823e25-f7e4-48c4-874f-01b0c26302b3" />
+
+*Gambar 10.5. Perbaikan di Misato lalu uji ping Unit-01*
+
+<img width="815" height="23" alt="Screenshot 2026-11-28 082235" src="https://github.com/user-attachments/assets/7cfbb907-2cc0-4ee8-8bf0-68af71621b18" />
+
+*Gambar 10.6. Perbaikan di Gendo lalu uji ping Unit-01*
+
+### 12.6 Verifikasi dan lokasi penerjemahan alamat
+
+```sh
+ping -c3 8.8.8.8                              # di Unit-01
+iptables -t nat -S                            # Misato: kosong; Gendo: hanya MASQUERADE 10.96.0.0/16
+iptables -t nat -L POSTROUTING -n -v          # Gendo: counter MASQUERADE bertambah
+grep 8.8.8.8 /proc/net/nf_conntrack           # Gendo dan Misato
+```
+
+<img width="630" height="178" alt="Screenshot 2026-11-28 080552" src="https://github.com/user-attachments/assets/6cf495f0-a1cf-43ea-8dd4-0a49bb5344f1" />
+
+*Gambar 10.7. Unit-01 berhasil ping 8.8.8.8*
+
+![Gambar 10.8. Counter MASQUERADE di Gendo dan tabel NAT Misato kosong](img/soal10-counter.png)
+
+*Gambar 10.8. Counter MASQUERADE di Gendo dan tabel NAT Misato kosong*
+
+![Gambar 10.9. Entri conntrack di Gendo dan Misato (lokasi penerjemahan alamat sumber)](img/soal10-conntrack.png)
+
+*Gambar 10.9. Entri conntrack di Gendo dan Misato (lokasi penerjemahan alamat sumber)*
+
+**Hasil:** Unit-01 berhasil ping `8.8.8.8`. Pada entri conntrack, `src=10.96.4.66` adalah alamat asli Unit-01. Di **Gendo**, sisi balasan memakai alamat NAT1 (`192.168.122.x`), sedangkan di **Misato** balasannya tetap `10.96.4.66` atau tidak ada entri sama sekali. Maka alamat sumber **hanya diterjemahkan di Gendo**, satu-satunya router dengan `eth0` ke NAT1. Alamat privat tetap utuh sepanjang jalur internal.
+
+### 12.7 Mengapa Cage terdampak tetapi Intel tidak
+
+Kedua aturan perusak mengikat pada sumber `10.96.4.64/29`, yaitu subnet Cage. Traffic Intel berasal dari `10.96.4.100/30` lewat Kaji, sehingga tidak cocok dengan aturan itu dan tetap tertangkap `MASQUERADE` normal di Gendo. Traffic Cage ke Lilith tidak terdampak karena kedua aturan hanya berlaku untuk paket yang keluar lewat `eth0` ke arah NAT1 (SNAT di Misato juga mengecualikan tujuan `10.96.0.0/16`). Masing-masing aturan sudah cukup menggagalkan koneksi: sumber `172.31.99.1` tidak dikenali oleh Gendo maupun NAT1, dan alamat privat tanpa NAT tidak punya jalan pulang dari internet.
+
+### 12.8 Memastikan firewall soal 5 tetap aktif
+
+Saat diagnosis, policy filter Gendo terbaca `ACCEPT` (firewall soal 5 belum aktif). Firewall diterapkan kembali dengan `gendo.sh` supaya kondisi akhirnya sesuai soal 5:
+
+```sh
+sh /root/gendo.sh
+iptables -S | head -3          # -P INPUT DROP, -P FORWARD DROP
+ping -c3 8.8.8.8               # di Unit-01
+```
+
+![Gambar 10.10. Firewall soal 5 aktif kembali di Gendo dan internet tetap jalan](img/soal10-firewall-pulih.png)
+
+*Gambar 10.10. Firewall soal 5 aktif kembali di Gendo dan internet tetap jalan*
+
+## 14. Kesimpulan
 
 1. VLSM menghemat ruang alamat: seluruh 17 LAN dan 16 link muat dalam `10.96.0.0` – `10.96.4.171` dari prefix `/16`.
 2. Routing statis dengan peringkasan mengurangi jumlah rute tanpa mengubah jangkauan; Gendo memiliki 21 rute statis + 1 default, sementara router lain cukup satu default dan rute ke bawahnya.
